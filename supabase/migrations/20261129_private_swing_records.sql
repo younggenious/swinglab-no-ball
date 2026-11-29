@@ -11,12 +11,9 @@ create table if not exists public.swing_records (
 );
 
 alter table public.swing_records enable row level security;
-drop policy if exists "Anyone can submit shared swings" on public.swing_records;
-drop policy if exists "Anyone can view shared swings" on public.swing_records;
 revoke all on public.swing_records from public, anon, authenticated;
 revoke all on sequence public.swing_records_id_seq from public, anon, authenticated;
 grant all on public.swing_records to service_role;
 grant usage, select on sequence public.swing_records_id_seq to service_role;
 create index if not exists swing_records_score_created_idx
   on public.swing_records (score desc, created_at desc);
-
