@@ -1,3 +1,5 @@
+-- Run in the Supabase SQL Editor. The table is accessible only to the
+-- server-side Edge Function, which uses Supabase's injected secret key.
 create table if not exists public.swing_records (
   id bigint generated always as identity primary key,
   player_id uuid not null,
@@ -13,18 +15,13 @@ create table if not exists public.swing_records (
 alter table public.swing_records enable row level security;
 
 drop policy if exists "Anyone can submit shared swings" on public.swing_records;
-create policy "Anyone can submit shared swings"
-on public.swing_records for insert to anon, authenticated
-with check (true);
-
 drop policy if exists "Anyone can view shared swings" on public.swing_records;
-create policy "Anyone can view shared swings"
-on public.swing_records for select to anon, authenticated
-using (true);
 
-revoke all on public.swing_records from anon, authenticated;
-grant insert (player_id, distance_m, posture_score, swing_timing, score, swing_speed_kmh, launch_angle)
-on public.swing_records to anon, authenticated;
-grant select (distance_m, posture_score, swing_timing, score, created_at)
-on public.swing_records to anon, authenticated;
-grant usage, select on sequence public.swing_records_id_seq to anon, authenticated;
+revoke all on public.swing_records from public, anon, authenticated;
+revoke all on sequence public.swing_records_id_seq from public, anon, authenticated;
+grant all on public.swing_records to service_role;
+grant usage, select on sequence public.swing_records_id_seq to service_role;
+
+create index if not exists swing_records_score_created_idx
+  on public.swing_records (score desc, created_at desc);
+

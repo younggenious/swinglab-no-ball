@@ -1,32 +1,33 @@
 # 스윙랩 | 공 없는 스크린야구
 
-카메라 기반 자세 추적과 스윙 시뮬레이션을 제공하는 정적 웹 앱입니다.
+노트북 카메라로 스윙 자세와 타이밍을 추적하고, 동작에 기반한 가상 타구와 예상 비거리를 보여주는 웹 앱입니다.
 
-## 배포
+## GitHub Pages 배포
 
-이 저장소를 GitHub에 올리면 main 브랜치 푸시 때 GitHub Actions가 Pages로 배포합니다. 저장소 Settings → Pages에서 Build and deployment source가 GitHub Actions인지 확인하세요.
+`main` 브랜치에 변경을 올리면 GitHub Actions가 Pages로 배포합니다. 저장소의 Settings → Pages에서 배포 원본을 GitHub Actions로 설정하세요.
 
 ## Supabase 기록 공유 설정
 
-1. Supabase 프로젝트의 SQL Editor에서 supabase/schema.sql을 실행합니다.
-2. 프로젝트 URL과 anon / publishable key를 복사합니다.
-3. 사이트에서 카메라 시작을 누르고 Supabase에 기록 공유를 선택한 다음 URL과 공개 키를 입력합니다.
-4. 카메라 동의 후 설정 저장을 누릅니다. 브라우저가 카메라 권한을 별도로 물어볼 수 있습니다.
+1. Supabase SQL Editor에서 `supabase/schema.sql`을 실행합니다. 테이블에는 RLS가 켜지고 브라우저 역할에는 직접 읽기/쓰기를 허용하지 않습니다.
+2. Supabase Authentication 설정에서 익명 로그인을 켭니다. 이 앱은 이메일이나 이름 없이 기록 공유에 쓸 임시 익명 계정을 생성합니다.
+3. `supabase/functions/swing-records/index.ts`를 `swing-records` Edge Function으로 배포합니다. 기본 JWT 검증을 켠 상태로 둡니다. 함수는 Supabase가 서버 런타임에 제공하는 비밀 키를 사용하며, 키 값을 코드나 GitHub에 복사할 필요가 없습니다.
+4. `supabase-config.js`의 프로젝트 URL과 publishable key를 설정한 뒤 변경 사항을 `main`에 올립니다. 이 publishable key는 브라우저에 공개되는 연결 식별자이며, 비밀 키가 아닙니다.
 
-영상은 저장하거나 전송하지 않습니다. 기록 공유를 선택하면 추정 비거리, 자세 점수, 스윙 타이밍, 종합 점수, 속도, 발사각, 임의 익명 ID, 기록 시간이 Supabase에 저장됩니다. 공개 공유 정책을 사용하므로 테이블의 공유 기록은 프로젝트에 접근하는 누구나 읽을 수 있습니다. 공유 목록에는 플레이어 ID가 노출되지 않습니다. 사용자 이름, 이메일, 영상은 전송하지 않습니다. 브라우저의 설정에서 공유를 끄면 이후 기록은 클라우드에 전송되지 않습니다. 앱의 다른 플레이어 공유 기록에는 점수 상위 5개가 익명으로 표시됩니다.
+Supabase CLI를 쓰는 경우 프로젝트에 연결한 뒤 `supabase functions deploy swing-records`를 실행할 수 있습니다. 새 프로젝트에서는 먼저 SQL Editor에서 스키마를 적용하고 익명 로그인을 켜세요.
 
-Supabase anon key는 브라우저에서 사용하도록 공개된 키입니다. service_role key는 사이트에 절대 입력하거나 커밋하지 마세요. 테이블 보안은 RLS 정책에 의존합니다.
+사용자는 시작 전 설정에서 카메라 사용과 기록 공유를 각각 선택합니다. 카메라 영상은 브라우저 안에서만 처리되고 업로드되지 않습니다. 공유에 동의한 경우 추정 비거리, 자세 점수, 스윙 타이밍, 점수, 속도, 발사각, 생성 시각이 익명 계정 ID와 함께 저장됩니다. ID는 공개 목록에 표시되지 않습니다. 같은 브라우저의 익명 세션은 브라우저 데이터 삭제 또는 기기 변경 시 복구할 수 없습니다.
 
 ## 실행
 
-카메라 접근을 위해 HTTPS 사이트 또는 localhost에서 실행하세요. 프로젝트 폴더에서 PowerShell을 열고 아래 명령을 실행한 뒤 브라우저에서 `http://localhost:8000`을 엽니다.
+카메라 접근을 위해 HTTPS 또는 localhost에서 실행하세요. 프로젝트 폴더에서 PowerShell을 열고 아래 명령을 실행한 뒤 `http://localhost:8000`을 엽니다.
 
 ```powershell
 py -m http.server 8000
 ```
 
-`py` 명령이 없다면 `python -m http.server 8000`을 사용하세요. 종료할 때는 PowerShell에서 `Ctrl+C`를 누릅니다. GitHub Pages에 배포해도 HTTPS에서 카메라를 사용할 수 있습니다.
+`py`가 없다면 `python -m http.server 8000`을 사용하세요. 종료할 때는 `Ctrl+C`를 누릅니다.
 
 ## 분석 관련
 
-자세 점수, 속도, 타구 거리, 발사각은 단일 카메라 포즈 동작으로 계산한 시뮬레이션 추정치입니다. 레이더/실제 공의 측정값이 아니며 실제 타구 결과와 다를 수 있습니다. MediaPipe 포즈 모델은 CDN에서 불러옵니다.
+자세 점수, 속도, 타구 거리, 발사각은 단일 카메라 포즈 동작에서 계산한 시뮬레이션 추정치입니다. 레이더나 실제 공으로 측정한 결과가 아닙니다. MediaPipe 모델과 Supabase JavaScript SDK는 CDN에서 불러옵니다.
+
